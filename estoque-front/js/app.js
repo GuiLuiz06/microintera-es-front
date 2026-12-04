@@ -21,13 +21,6 @@ let destaque = null;                    // linha recém-criada: {tabela, id}
     cb.disabled = mq.matches;
     cb.title = mq.matches ? "Definido pelas configurações do seu sistema." : "";
   }
-  aplicar();
-  mq.addEventListener("change", aplicar);
-  cb.addEventListener("change", () => {
-    salvo = cb.checked ? "1" : "0";
-    try { localStorage.setItem("reduzirMovimento", salvo); } catch {}
-    aplicar();
-  });
 })();
 
 /* ================= Avisos (feedback de resultado) =================
