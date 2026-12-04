@@ -146,3 +146,49 @@ td button.sec:hover{background:var(--verde-fundo)}
 #dlgEd .dlg-corpo input,#dlgEd .dlg-corpo select{margin-bottom:2px}
 
 .rodape{margin:24px 0 0;text-align:center;font-size:13px;color:var(--suave)}
+
+/* ---------- Responsividade v3 (evita rolagem lateral e "pulos" de tela) ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+img{max-width:100%}
+.kpis>*,.dois>*,.grid>*{min-width:0}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.kpi b{font-size:clamp(20px,6vw,28px);overflow-wrap:anywhere}
+.wrap{max-width:100%;-webkit-overflow-scrolling:touch}
+dialog{max-height:calc(100dvh - 32px);overflow:auto}
+.tx{min-width:0;overflow-wrap:anywhere}
+
+/* Avisos viram um aviso flutuante no rodapé: aparecer/sumir não empurra mais o conteúdo */
+.avisos{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;
+  max-width:620px;margin:0 auto;pointer-events:none}
+.avisos>*{pointer-events:auto}
+#status:not(:empty),#alerta:not(:empty){box-shadow:0 8px 24px rgba(15,23,42,.2);flex-wrap:wrap}
+#status.ok:not(:empty){border:1px solid #6ee7b7}
+#alerta:not(:empty){border:1px solid #fca5a5}
+main{padding-bottom:96px}
+
+/* Botão de limpar histórico */
+#h-limpar{color:#b91c1c;border-color:#fecaca}
+#h-limpar:hover{background:#fee2e2;filter:none}
+
+@media(max-width:860px){
+  header{padding:10px 16px}
+  .marca,.abas,header .mov-toggle{flex:1 1 100%}
+  .aba{flex:1;padding:10px 6px;text-align:center}
+  input,select,button{font-size:16px}
+  .barra>*{flex:1 1 100%}
+  .barra .sec{flex:1 1 100%}
+}
+@media(max-width:480px){
+  main{margin:16px auto 0;padding:0 12px 96px}
+  .card{padding:16px}
+  .marca img{height:40px}
+  .marca h1{font-size:18px}
+  th,td{padding:8px 6px}
+  td{font-size:14px}
+  .acoes{flex-direction:column-reverse}
+  .acoes button{width:100%}
+  .acoes-aviso{flex:1 1 100%}
+  .acoes-aviso button{flex:1}
+}

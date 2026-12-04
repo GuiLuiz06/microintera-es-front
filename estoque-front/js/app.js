@@ -404,6 +404,27 @@ $("h-csv").addEventListener("click", () => {
   a.download = "historico-sistema.csv"; a.click(); URL.revokeObjectURL(a.href);
 });
 
+/* ================= Limpar histórico ================= */
+$("h-limpar").addEventListener("click", async () => {
+  if (!dados.h.length) { avisoOk("O histórico já está vazio."); return; }
+  const ok = await confirmar({
+    titulo: "Limpar histórico?",
+    texto: `Serão apagados ${dados.h.length} ${dados.h.length === 1 ? "evento" : "eventos"} do histórico.`,
+    observacao: "Produtos, categorias ativas e o estoque atual não mudam. Itens já removidos e as movimentações antigas serão apagados de vez. Esta ação não pode ser desfeita.",
+    rotulo: "Limpar histórico"
+  });
+  if (!ok) return;
+  limparAvisos();
+  try {
+    await api("/api/historico", "DELETE");
+    if (await carregar()) avisoOk("Histórico limpo.");
+    else avisoFalha("Histórico limpo, mas não foi possível atualizar as tabelas.", {rotulo: "Atualizar", fn: consultarStatus});
+    $("h-tipo").focus();
+  } catch (e) {
+    tratarErro(e, "a limpeza do histórico", "Nada foi apagado.");
+  }
+});
+
 /* ================= Edição de produto ================= */
 let editandoId = null;
 const erroEd = msg => { $("ed-erro").textContent = msg; $("ed-erro").className = msg ? "ajuda erro" : "ajuda"; };

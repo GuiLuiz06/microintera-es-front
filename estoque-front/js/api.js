@@ -182,10 +182,19 @@ const HistoricoService = {
       const cat = d.categorias.find(c => c.id === p.categoriaId);
       add(m.tipo, p.nome, "Categoria: " + (cat ? cat.nome : "-"), m.quantidade, !!p.removidoEm, m.data);
     }
-    // sort estável: em empate de horário, mantém a ordem de criação invertida
-    return ev.reverse().sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+        return ev.reverse().sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+  },
+  // Limpa o histórico: apaga movimentações e itens já removidos, e "esquece" a data de cadastro dos
+  // itens ativos (sem data, não há evento). Produtos, categorias e saldos de estoque continuam iguais.
+  limpar(d) {
+    d.movimentacoes = [];
+    d.produtos = d.produtos.filter(p => !p.removidoEm);
+    d.categorias = d.categorias.filter(c => !c.removidoEm);
+    for (const x of [...d.categorias, ...d.produtos]) x.criadoEm = null;
   }
 };
+    
+  
 
 /* ---------------------------------------------------------------- rotas */
 function rotear(url, metodo, corpo) {
@@ -221,10 +230,13 @@ function rotear(url, metodo, corpo) {
 
     case "historico":
       if (metodo === "GET") return HistoricoService.listar(Banco.ler());
+      if (metodo === "DELETE") return Banco.transacao(d => { HistoricoService.limpar(d); return null; });
       return naoSuportado();
 
     default:
       throw falha("Rota não encontrada.");
+
+      
   }
 }
 
