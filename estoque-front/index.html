@@ -8,14 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" >
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/config.js"></script>
 </head>
 <body>
 <header>
   <div class="marca">
-    <img src="assets/AtacaMix.jpeg" alt="AtacaMix" onerror="this.hidden=true">
+    <button type="button" class="logo-btn" id="logo-inicio" aria-label="Ir para a tela inicial" title="Ir para o Início"><img src="assets/AtacaMix.jpeg" alt="" onerror="this.parentElement.hidden=true"></button>
     <div><h1>Atacamix Estoque</h1><span>Produtos, categorias e movimentações</span></div>
   </div>
-  <nav class="abas" role="tablist" aria-label="Seções do sistema"><button type="button" role="tab" class="aba" id="t-estoque" data-aba="estoque" aria-controls="aba-estoque">Estoque</button><button type="button" role="tab" class="aba" id="t-cadastros" data-aba="cadastros" aria-controls="aba-cadastros">Cadastros</button><button type="button" role="tab" class="aba" id="t-historico" data-aba="historico" aria-controls="aba-historico">Histórico</button></nav>
+  <nav class="abas" role="tablist" aria-label="Seções do sistema"><button type="button" role="tab" class="aba" id="t-inicio" data-aba="inicio" aria-controls="aba-inicio">Início</button><button type="button" role="tab" class="aba" id="t-estoque" data-aba="estoque" aria-controls="aba-estoque">Estoque</button><button type="button" role="tab" class="aba" id="t-cadastros" data-aba="cadastros" aria-controls="aba-cadastros">Cadastros</button><button type="button" role="tab" class="aba" id="t-historico" data-aba="historico" aria-controls="aba-historico">Histórico</button></nav>
+  <button type="button" class="menu-btn" id="abrir-menu" aria-haspopup="dialog" aria-label="Abrir menu do usuário"><span class="avatar" id="menu-avatar" aria-hidden="true">?</span><span class="menu-nome" id="usuario-nome"></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
 <main>
   <div class="avisos">
@@ -23,58 +25,85 @@
     <div id="alerta" role="alert" aria-atomic="true"></div>
   </div>
 
-    <section id="aba-estoque" role="tabpanel" aria-labelledby="t-estoque">
+    <section id="aba-inicio" role="tabpanel" aria-labelledby="t-inicio">
+      <div class="hero">
+        <h2 id="ini-ola" tabindex="-1">Olá!</h2>
+        <p>Resumo do seu estoque e atalhos para as tarefas mais comuns.</p>
+      </div>
       <div class="kpis">
         <div class="kpi"><span>Produtos</span><b id="k-prod">0</b></div>
         <div class="kpi"><span>Categorias</span><b id="k-cat">0</b></div>
         <div class="kpi alerta-kpi"><span>Com estoque baixo</span><b id="k-baixo">0</b></div>
         <div class="kpi"><span>Valor em estoque</span><b id="k-valor">R$ 0,00</b></div>
       </div>
+      <div class="dois dois-ini">
+        <div class="card"><h2>Precisa de reposição</h2>
+          <p class="sub">Produtos sem estoque ou no mínimo.</p>
+          <div id="ini-repor"><p class="vazio">Carregando…</p></div></div>
+        <div class="card"><h2>Por onde começar</h2>
+          <p class="sub">Siga a ordem se for seu primeiro acesso.</p>
+          <ol class="passos">
+            <li><button type="button" class="passo" data-ir="cadastros"><b>Crie uma categoria</b><span>Em Cadastros. Ela é usada ao cadastrar produtos.</span></button></li>
+            <li><button type="button" class="passo" data-ir="cadastros"><b>Cadastre um produto</b><span>Informe nome, preço, estoque mínimo e categoria.</span></button></li>
+            <li><button type="button" class="passo" data-ir="estoque"><b>Registre uma entrada</b><span>O estoque só muda por entradas e saídas.</span></button></li>
+          </ol></div>
+      </div>
+    </section>
+
+    <section id="aba-estoque" role="tabpanel" aria-labelledby="t-estoque" hidden>
       <div class="dois">
         <form class="card" id="mov" novalidate><h2>Movimentar estoque</h2>
+          <p class="sub">Registre a entrada ou a saída de unidades. Campos com <span class="obrig" aria-hidden="true">*</span> são obrigatórios.</p>
           <label for="mov-tipo">Tipo de movimentação</label>
           <select id="mov-tipo" name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select>
 
-          <label for="prods">Produto</label>
+          <label for="prods">Produto <span class="obrig" aria-hidden="true">*</span></label>
           <select id="prods" name="produtoId" data-valida aria-describedby="prods-ajuda"></select>
           <small class="ajuda" id="prods-ajuda"></small>
 
-          <label for="mov-qtd">Quantidade</label>
+          <label for="mov-qtd">Quantidade <span class="obrig" aria-hidden="true">*</span></label>
           <input id="mov-qtd" name="quantidade" type="number" step="1" placeholder="Ex.: 10" data-valida aria-describedby="mov-qtd-ajuda">
           <small class="ajuda" id="mov-qtd-ajuda" data-dica="Número inteiro, 1 ou mais."></small>
           <button type="submit" id="mov-btn">Registrar entrada</button></form>
-        <div class="card"><h2 id="h-tp" tabindex="-1">Produtos</h2>
+        <div class="card"><h2 id="h-tp" tabindex="-1">Produtos em estoque</h2>
+          <p class="sub">Produtos sem estoque e com estoque baixo aparecem primeiro. Para editar ou remover, use a aba <button type="button" class="link" data-ir="cadastros">Cadastros</button>.</p>
           <div class="barra"><div><label for="busca">Buscar produto</label><input id="busca" type="search" placeholder="Nome ou categoria" autocomplete="off"></div></div>
-          <div class="wrap"><table><thead><tr><th>ID</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Estoque</th><th>Mín.</th><th></th></tr></thead><tbody id="tp"><tr><td colspan="7">Carregando produtos…</td></tr></tbody></table></div>
+          <div class="wrap"><table><thead><tr><th>ID</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Estoque</th><th>Mín.</th></tr></thead><tbody id="tp"><tr><td colspan="6">Carregando produtos…</td></tr></tbody></table></div>
         </div>
       </div>
     </section>
 
     <section id="aba-cadastros" role="tabpanel" aria-labelledby="t-cadastros" hidden>
       <div class="grid"><form class="card" id="cat" novalidate><h2>Nova categoria</h2>
-        <label for="cat-nome">Nome da categoria</label>
+        <p class="sub">Crie a categoria primeiro: ela aparece na lista ao cadastrar produtos.</p>
+        <label for="cat-nome">Nome da categoria <span class="obrig" aria-hidden="true">*</span></label>
         <input id="cat-nome" name="nome" placeholder="Ex.: Eletrônicos" autocomplete="off" data-valida aria-describedby="cat-nome-ajuda">
-        <small class="ajuda" id="cat-nome-ajuda"></small>
+        <small class="ajuda" id="cat-nome-ajuda" data-dica="Ex.: Bebidas, Limpeza, Grãos."></small>
         <button type="submit" id="cat-btn">Cadastrar categoria</button></form>
         <form class="card" id="prod" novalidate><h2>Novo produto</h2>
-          <label for="prod-nome">Nome do produto</label>
+          <p class="sub">Campos com <span class="obrig" aria-hidden="true">*</span> são obrigatórios. O estoque começa em 0.</p>
+          <label for="prod-nome">Nome do produto <span class="obrig" aria-hidden="true">*</span></label>
           <input id="prod-nome" name="nome" placeholder="Ex.: Teclado USB" autocomplete="off" data-valida aria-describedby="prod-nome-ajuda">
-          <small class="ajuda" id="prod-nome-ajuda"></small>
+          <small class="ajuda" id="prod-nome-ajuda" data-dica="É o nome que aparece nas listas e no histórico."></small>
 
-          <label for="prod-preco">Preço (R$)</label>
+          <label for="prod-preco">Preço (R$) <span class="obrig" aria-hidden="true">*</span></label>
           <input id="prod-preco" name="preco" type="number" step="0.01" placeholder="Ex.: 49,90" data-valida aria-describedby="prod-preco-ajuda">
           <small class="ajuda" id="prod-preco-ajuda" data-dica="Valor em reais, maior que zero."></small>
 
-          <label for="prod-min">Estoque mínimo</label>
+          <label for="prod-min">Estoque mínimo <span class="obrig" aria-hidden="true">*</span></label>
           <input id="prod-min" name="estoqueMinimo" type="number" step="1" placeholder="Ex.: 5" data-valida aria-describedby="prod-min-ajuda">
           <small class="ajuda" id="prod-min-ajuda" data-dica="O produto aparece como estoque baixo quando o saldo chegar a este valor."></small>
 
-          <label for="cats">Categoria</label>
+          <label for="cats">Categoria <span class="obrig" aria-hidden="true">*</span></label>
           <select id="cats" name="categoriaId" data-valida aria-describedby="cats-ajuda"></select>
-          <small class="ajuda" id="cats-ajuda"></small>
+          <small class="ajuda" id="cats-ajuda" data-dica="Não encontrou? Crie a categoria no formulário Nova categoria."></small>
           <button type="submit" id="prod-btn">Cadastrar produto</button></form></div>
-      <div class="card"><h2 id="h-tc" tabindex="-1">Categorias</h2>
+      <div class="card"><h2 id="h-tc" tabindex="-1">Categorias cadastradas</h2>
+        <p class="sub">Edite ou remova categorias aqui.</p>
         <div class="wrap"><table><thead><tr><th>ID</th><th>Nome</th><th></th></tr></thead><tbody id="tc"><tr><td colspan="3">Carregando categorias…</td></tr></tbody></table></div></div>
+      <div class="card"><h2 id="h-tpc" tabindex="-1">Produtos cadastrados</h2>
+        <p class="sub">Edite ou remova produtos aqui. O estoque atual muda apenas por movimentações, na aba Estoque.</p>
+        <div class="wrap"><table><thead><tr><th>ID</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Mín.</th><th></th></tr></thead><tbody id="tpc"><tr><td colspan="6">Carregando produtos…</td></tr></tbody></table></div></div>
     </section>
 
     <section id="aba-historico" role="tabpanel" aria-labelledby="t-historico" hidden>
@@ -139,7 +168,161 @@
   </form>
 </dialog>
 
+<!-- Modal de edição de categoria -->
+<dialog id="dlgEdCat" aria-labelledby="edCatTitulo">
+  <form class="dlg-corpo" id="edCatForm" novalidate>
+    <h2 id="edCatTitulo">Editar categoria</h2>
+    <label for="edcat-nome">Nome da categoria</label>
+    <input id="edcat-nome" autocomplete="off">
+    <small class="ajuda" id="edcat-erro" role="alert"></small>
+    <div class="acoes">
+      <button type="button" class="sec" id="edcat-cancelar">Cancelar</button>
+      <button type="submit" id="edcat-salvar">Salvar alterações</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Menu lateral: perfil, configurações, ajuda e sair -->
+<dialog id="lateral" aria-label="Menu do usuário">
+  <div class="lat-topo">
+    <span class="avatar grande" id="lat-avatar" aria-hidden="true">?</span>
+    <div class="lat-quem"><b id="lat-nome"></b><span id="lat-user"></span></div>
+    <button type="button" class="sec" id="lat-fechar" aria-label="Fechar menu">✕</button>
+  </div>
+  <div class="lat-corpo" id="lat-corpo">
+
+    <div id="lat-v-menu">
+      <h3 tabindex="-1" data-foco>Menu</h3>
+      <p class="sub">Escolha uma opção.</p>
+      <ul class="lat-lista">
+        <li><button type="button" class="lat-item" data-lat-ir="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><div><b>Perfil</b><span>Seus dados pessoais e senha</span></div></button></li>
+        <li><button type="button" class="lat-item" data-lat-ir="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><div><b>Configurações</b><span>Tema, tamanho do texto e acessibilidade</span></div></button></li>
+        <li><button type="button" class="lat-item" data-lat-ir="ajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h0"/></svg><div><b>Ajuda</b><span>Dicas de uso e respostas para dúvidas</span></div></button></li>
+      </ul>
+    </div>
+
+    <div id="lat-v-perfil" hidden>
+      <button type="button" class="sec voltar" data-lat-ir="menu">← Voltar</button>
+      <h3 tabindex="-1" data-foco>Perfil</h3>
+      <p class="sub">Atualize seus dados pessoais. Campos com <span class="obrig" aria-hidden="true">*</span> são obrigatórios.</p>
+      <form id="pf-form" class="bloco-form" novalidate>
+        <label for="pf-usuario">Usuário</label>
+        <input id="pf-usuario" readonly aria-describedby="pf-usuario-ajuda">
+        <small class="ajuda" id="pf-usuario-ajuda">O nome de usuário não pode ser alterado.</small>
+        <label for="pf-nome">Nome completo <span class="obrig" aria-hidden="true">*</span></label>
+        <input id="pf-nome" autocomplete="name" maxlength="80">
+        <label for="pf-email">E-mail</label>
+        <input id="pf-email" type="email" autocomplete="email" placeholder="nome@empresa.com">
+        <label for="pf-tel">Telefone</label>
+        <input id="pf-tel" type="tel" autocomplete="tel" placeholder="(81) 99999-9999">
+        <label for="pf-cargo">Cargo ou função</label>
+        <input id="pf-cargo" autocomplete="organization-title" maxlength="60" placeholder="Ex.: Estoquista">
+        <small class="ajuda" id="pf-msg" role="status"></small>
+        <button type="submit" class="pri">Salvar dados</button>
+      </form>
+      <h4>Alterar senha</h4>
+      <form id="sn-form" class="bloco-form" novalidate>
+        <label for="sn-atual">Senha atual</label>
+        <input id="sn-atual" type="password" autocomplete="current-password">
+        <label for="sn-nova">Nova senha</label>
+        <input id="sn-nova" type="password" autocomplete="new-password" aria-describedby="sn-nova-ajuda">
+        <small class="ajuda" id="sn-nova-ajuda">Mínimo de 4 caracteres.</small>
+        <label for="sn-conf">Confirmar nova senha</label>
+        <input id="sn-conf" type="password" autocomplete="new-password">
+        <small class="ajuda" id="sn-msg" role="status"></small>
+        <button type="submit" class="pri">Alterar senha</button>
+      </form>
+    </div>
+
+    <div id="lat-v-config" hidden>
+      <button type="button" class="sec voltar" data-lat-ir="menu">← Voltar</button>
+      <h3 tabindex="-1" data-foco>Configurações</h3>
+      <p class="sub">As mudanças valem na hora e ficam salvas neste navegador.</p>
+      <fieldset><legend>Tema</legend><div class="opcoes">
+        <label class="op"><input type="radio" name="cfg-tema" value="auto" data-chave="tema"><span>Automático</span></label>
+        <label class="op"><input type="radio" name="cfg-tema" value="claro" data-chave="tema"><span>Claro</span></label>
+        <label class="op"><input type="radio" name="cfg-tema" value="escuro" data-chave="tema"><span>Noturno</span></label></div>
+        <small class="ajuda">Automático segue o tema do seu aparelho.</small></fieldset>
+      <fieldset><legend>Tamanho do texto</legend><div class="opcoes">
+        <label class="op"><input type="radio" name="cfg-fonte" value="90" data-chave="fonte"><span>Pequeno</span></label>
+        <label class="op"><input type="radio" name="cfg-fonte" value="100" data-chave="fonte"><span>Padrão</span></label>
+        <label class="op"><input type="radio" name="cfg-fonte" value="115" data-chave="fonte"><span>Grande</span></label>
+        <label class="op"><input type="radio" name="cfg-fonte" value="130" data-chave="fonte"><span>Muito grande</span></label></div></fieldset>
+      <fieldset><legend>Espaçamento das tabelas</legend><div class="opcoes">
+        <label class="op"><input type="radio" name="cfg-densidade" value="compacta" data-chave="densidade"><span>Compacto</span></label>
+        <label class="op"><input type="radio" name="cfg-densidade" value="padrao" data-chave="densidade"><span>Padrão</span></label>
+        <label class="op"><input type="radio" name="cfg-densidade" value="confortavel" data-chave="densidade"><span>Confortável</span></label></div></fieldset>
+      <label class="chave"><input type="checkbox" id="cfg-contraste" data-chave="contraste"><span><b>Alto contraste</b><small>Bordas e textos mais fortes, para enxergar melhor.</small></span></label>
+      <label class="chave"><input type="checkbox" id="cfg-leitura" data-chave="leitura"><span><b>Fonte de fácil leitura</b><small>Letras mais espaçadas e linhas mais altas.</small></span></label>
+      <label class="chave"><input type="checkbox" id="cfg-movimento" data-chave="movimento"><span><b>Reduzir animações</b><small id="cfg-mov-info">Desliga transições e indicadores animados.</small></span></label>
+      <label for="cfg-avisos">Tempo dos avisos na tela</label>
+      <select id="cfg-avisos" data-chave="avisos"><option value="padrao">Padrão</option><option value="longo">Mais longo (dobro do tempo)</option><option value="manual">Ficam até eu fechar</option></select>
+      <label for="cfg-aba">Tela ao abrir o sistema</label>
+      <select id="cfg-aba" data-chave="aba"><option value="inicio">Início</option><option value="estoque">Estoque</option><option value="cadastros">Cadastros</option><option value="historico">Histórico</option></select>
+      <small class="ajuda cfg-msg" id="cfg-msg" role="status"></small>
+      <button type="button" class="sec" id="cfg-reset">Restaurar padrões</button>
+    </div>
+
+    <div id="lat-v-ajuda" hidden>
+      <button type="button" class="sec voltar" data-lat-ir="menu">← Voltar</button>
+      <h3 tabindex="-1" data-foco>Ajuda</h3>
+      <p class="sub">Dicas de uso e respostas para as dúvidas mais comuns.</p>
+      <label for="ajuda-busca">Buscar na ajuda</label>
+      <input id="ajuda-busca" type="search" placeholder="Ex.: senha, estoque baixo, CSV" autocomplete="off">
+      <div id="ajuda-lista">
+        <p class="grupo-ajuda">Primeiros passos</p>
+        <details><summary>Por onde começo?</summary><div class="resp"><ol><li>Em <b>Cadastros</b>, crie uma categoria (por exemplo, “Bebidas”).</li><li>Ainda em Cadastros, cadastre um produto: nome, preço, estoque mínimo e categoria.</li><li>Em <b>Estoque</b>, registre uma <b>entrada</b> para informar quantas unidades você tem.</li></ol><p>O produto começa com estoque 0; a quantidade só muda por entradas e saídas.</p></div></details>
+        <details><summary>Para que serve cada aba?</summary><div class="resp"><ul><li><b>Início:</b> resumo, produtos para repor e atalhos.</li><li><b>Estoque:</b> registrar entradas e saídas e consultar o saldo.</li><li><b>Cadastros:</b> criar, editar e remover categorias e produtos.</li><li><b>Histórico:</b> tudo o que aconteceu no sistema, com filtros e exportação em CSV.</li></ul></div></details>
+        <p class="grupo-ajuda">Produtos e categorias</p>
+        <details><summary>Não consigo escolher a categoria ao cadastrar um produto</summary><div class="resp"><p>A lista só mostra categorias já criadas. Cadastre a categoria no formulário <b>Nova categoria</b> e depois volte ao formulário do produto.</p></div></details>
+        <details><summary>Como edito um produto ou uma categoria?</summary><div class="resp"><p>Vá em <b>Cadastros</b> e use o botão <b>Editar</b> na linha do item. O estoque atual de um produto não é editado ali: ele muda apenas por movimentações.</p></div></details>
+        <details><summary>Como removo um produto ou uma categoria?</summary><div class="resp"><p>Em <b>Cadastros</b>, use <b>Remover</b> e confirme. O item sai das listas, mas continua no Histórico marcado como REMOVIDO. Uma categoria só pode ser removida quando não tem produtos: remova ou mude os produtos antes.</p></div></details>
+        <details><summary>O que significa “Estoque baixo”?</summary><div class="resp"><p>O produto fica com essa etiqueta quando o saldo é igual ou menor que o <b>estoque mínimo</b> que você definiu. Com saldo 0, a etiqueta é “Sem estoque”. Os produtos nessa situação aparecem primeiro na lista e na tela Início.</p></div></details>
+        <p class="grupo-ajuda">Movimentações</p>
+        <details><summary>Como registro uma entrada ou uma saída?</summary><div class="resp"><p>Em <b>Estoque</b>, escolha o tipo, o produto e a quantidade (número inteiro, 1 ou mais) e clique em registrar. O saldo atualizado aparece na mensagem de confirmação.</p></div></details>
+        <details><summary>Recebi “Estoque insuficiente”. E agora?</summary><div class="resp"><p>Uma saída não pode ser maior que o saldo atual. Confira o saldo do produto e informe uma quantidade menor, ou registre antes uma entrada, se chegou mercadoria.</p></div></details>
+        <details><summary>Errei uma movimentação. Como corrijo?</summary><div class="resp"><p>As movimentações não são apagadas, para manter o histórico fiel. Para corrigir, registre a movimentação contrária (uma saída para desfazer uma entrada, ou uma entrada para desfazer uma saída).</p></div></details>
+        <p class="grupo-ajuda">Histórico</p>
+        <details><summary>Como filtro e exporto o histórico?</summary><div class="resp"><p>Na aba <b>Histórico</b>, filtre por tipo de evento ou busque pelo nome do item. O botão <b>Exportar CSV</b> baixa o que está na tela, em um arquivo que abre no Excel.</p></div></details>
+        <details><summary>O que acontece se eu limpar o histórico?</summary><div class="resp"><p>Os eventos antigos e os itens já removidos são apagados de vez. Produtos, categorias ativas e saldos não mudam. Não dá para desfazer, então exporte o CSV antes se quiser guardar.</p></div></details>
+        <p class="grupo-ajuda">Conta e dados</p>
+        <details><summary>Esqueci minha senha</summary><div class="resp"><p>Como os usuários ficam salvos só neste navegador, não existe recuperação de senha. Crie um novo usuário na tela de acesso: o estoque é separado dos usuários e continua igual.</p></div></details>
+        <details><summary>Como mudo meu nome, e-mail ou senha?</summary><div class="resp"><p>Abra o menu no canto superior direito e escolha <b>Perfil</b>.</p></div></details>
+        <details><summary>Meus dados sumiram. O que houve?</summary><div class="resp"><p>Os dados ficam salvos <b>no navegador</b> deste aparelho. Eles não aparecem em outro computador, outro navegador ou aba anônima, e são apagados se você limpar os dados do site.</p></div></details>
+        <p class="grupo-ajuda">Acessibilidade</p>
+        <details><summary>Como deixo o texto maior ou ativo o modo noturno?</summary><div class="resp"><p>Em <b>Configurações</b> você pode trocar o tema (claro, noturno ou automático), aumentar o texto, ativar alto contraste, usar uma fonte de fácil leitura, mudar o espaçamento das tabelas e reduzir animações.</p></div></details>
+        <details><summary>Dá para usar só com o teclado?</summary><div class="resp"><p>Sim. Use <b>Tab</b> para avançar e <b>Enter</b> ou <b>Espaço</b> para acionar. Nas abas, as setas ← e → trocam de seção, e a tecla <b>Esc</b> fecha janelas e este menu.</p></div></details>
+      </div>
+      <p class="vazio" id="ajuda-vazio" hidden>Nada encontrado. Tente outras palavras.</p>
+    </div>
+
+  </div>
+  <div class="lat-rodape"><button type="button" id="sair">Sair da sessão</button></div>
+</dialog>
+
+<!-- Acesso: entrar / cadastrar usuário -->
+<div id="auth" role="dialog" aria-modal="true" aria-labelledby="auth-titulo">
+  <form class="auth-card" id="auth-form" novalidate>
+    <img src="assets/AtacaMix.jpeg" alt="AtacaMix" onerror="this.hidden=true">
+    <h2 id="auth-titulo">Entrar no Atacamix</h2>
+    <p class="sub" id="auth-sub">Use seu usuário e senha para acessar o estoque.</p>
+    <div id="auth-nome-box" hidden>
+      <label for="auth-nome">Seu nome <span class="obrig" aria-hidden="true">*</span></label>
+      <input id="auth-nome" autocomplete="name">
+    </div>
+    <label for="auth-usuario">Usuário <span class="obrig" aria-hidden="true">*</span></label>
+    <input id="auth-usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label for="auth-senha">Senha <span class="obrig" aria-hidden="true">*</span></label>
+    <input id="auth-senha" type="password" autocomplete="current-password">
+    <small class="ajuda" id="auth-erro" role="alert"></small>
+    <button type="submit" id="auth-btn">Entrar</button>
+    <p class="auth-troca"><span id="auth-pergunta">Ainda não tem conta?</span> <button type="button" class="link" id="auth-troca">Cadastrar usuário</button></p>
+    <p class="dlg-aviso">Os usuários ficam salvos apenas neste navegador, para fins de teste. Não use uma senha que você usa em outros lugares.</p>
+  </form>
+</div>
+
 <script src="js/api.js"></script>
+<script src="js/auth.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

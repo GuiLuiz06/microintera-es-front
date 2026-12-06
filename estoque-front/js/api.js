@@ -99,6 +99,12 @@ const CategoriaService = {
     if (!c) throw falha("Categoria não encontrada.");
     return c;
   },
+  atualizar(d, id, nome) {
+    if (typeof nome !== "string" || !nome.trim()) throw falha("O nome da categoria é obrigatório.");
+    const c = this.buscar(d, id);
+    c.nome = nome.trim();
+    return catJson(c);
+  },
   remover(d, id) {
     const c = this.buscar(d, id);
     if (d.produtos.some(p => p.categoriaId === c.id && !p.removidoEm)) {
@@ -144,7 +150,7 @@ const ProdutoService = {
 };
 
 const MovimentacaoService = {
-  registrar(d, tipo, {produtoId, quantidade}) {
+  registrar(d, tipo, {produtoId, quantidade, usuario}) {
     if (!Number.isInteger(quantidade) || quantidade <= 0) throw falha("A quantidade deve ser maior que zero.");
     const p = ProdutoService.buscar(d, produtoId);
     if (tipo === "ENTRADA") {
@@ -153,7 +159,8 @@ const MovimentacaoService = {
       if (quantidade > p.estoque) throw falha(`Estoque insuficiente. Saldo atual: ${p.estoque}.`);
       p.estoque -= quantidade;
     }
-    const m = {id: ++d.seq.movimentacao, produtoId: p.id, tipo, quantidade, data: agora()};
+    const m = {id: ++d.seq.movimentacao, produtoId: p.id, tipo, quantidade, data: agora(),
+      usuario: typeof usuario === "string" && usuario.trim() ? usuario.trim() : null};
     d.movimentacoes.push(m);
     return movJson(d, m);
   },
@@ -164,8 +171,8 @@ const HistoricoService = {
   // Do evento mais recente para o mais antigo. Itens removidos continuam aqui, marcados como removido.
   listar(d) {
     const ev = [];
-    const add = (tipo, nome, detalhe, quantidade, removido, data) =>
-      ev.push({tipo, nome, detalhe, quantidade, removido, data});
+    const add = (tipo, nome, detalhe, quantidade, removido, data, usuario = null) =>
+      ev.push({tipo, nome, detalhe, quantidade, removido, data, usuario});
 
     for (const c of d.categorias) {
       if (c.criadoEm) add("CATEGORIA_CADASTRADA", c.nome, null, null, !!c.removidoEm, c.criadoEm);
@@ -180,7 +187,7 @@ const HistoricoService = {
     for (const m of d.movimentacoes) {
       const p = d.produtos.find(x => x.id === m.produtoId);
       const cat = d.categorias.find(c => c.id === p.categoriaId);
-      add(m.tipo, p.nome, "Categoria: " + (cat ? cat.nome : "-"), m.quantidade, !!p.removidoEm, m.data);
+      add(m.tipo, p.nome, "Categoria: " + (cat ? cat.nome : "-"), m.quantidade, !!p.removidoEm, m.data, m.usuario ?? null);
     }
         return ev.reverse().sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
   },
@@ -210,6 +217,7 @@ function rotear(url, metodo, corpo) {
       if (metodo === "GET" && sub === undefined) return CategoriaService.listar(Banco.ler());
       if (metodo === "GET" && id !== null) return catJson(CategoriaService.buscar(Banco.ler(), id));
       if (metodo === "POST" && sub === undefined) return Banco.transacao(d => CategoriaService.cadastrar(d, b.nome));
+      if (metodo === "PUT" && id !== null) return Banco.transacao(d => CategoriaService.atualizar(d, id, b.nome));
       if (metodo === "DELETE" && id !== null) return Banco.transacao(d => { CategoriaService.remover(d, id); return null; });
       return naoSuportado();
 

@@ -7,22 +7,6 @@ const brl = n => Number(n).toLocaleString("pt-BR", {style:"currency", currency:"
 const dados = {c: [], p: [], h: []};   // última cópia dos dados vindos da API
 let destaque = null;                    // linha recém-criada: {tabela, id}
 
-/* ================= Movimento reduzido (WCAG 2.3.3) =================
-   Respeita a preferência do sistema e oferece uma chave na tela.
-   Sem animação, a informação continua no texto e nos ícones. */
-(function () {
-  const mq = matchMedia("(prefers-reduced-motion: reduce)"), cb = $("reduzir");
-  let salvo = null;
-  try { salvo = localStorage.getItem("reduzirMovimento"); } catch {}
-  function aplicar() {
-    const reduzir = mq.matches || salvo === "1";
-    document.documentElement.dataset.movimento = reduzir ? "reduzido" : "normal";
-    cb.checked = reduzir;
-    cb.disabled = mq.matches;
-    cb.title = mq.matches ? "Definido pelas configurações do seu sistema." : "";
-  }
-})();
-
 /* ================= Avisos (feedback de resultado) =================
    Sucesso: discreto e some sozinho. Falha: fica na tela, explica o problema e oferece o que fazer. */
 let timerOk;
@@ -37,7 +21,14 @@ function avisoOk(txt, atencao) {
   s.className = atencao ? "warn" : "ok";
   s.innerHTML = `<span class="ic" aria-hidden="true">${atencao ? "⚠" : "✓"}</span><span class="tx"></span>`;
   s.querySelector(".tx").textContent = txt;
-  timerOk = setTimeout(() => { s.replaceChildren(); s.className = ""; }, atencao ? 10000 : 6000);
+  const modo = Config.get().avisos;
+  if (modo === "manual") {                 // fica até a pessoa fechar
+    const f = document.createElement("button");
+    f.type = "button"; f.className = "sec"; f.textContent = "Fechar"; f.addEventListener("click", limparAvisos);
+    const box = document.createElement("span"); box.className = "acoes-aviso"; box.append(f); s.append(box);
+  } else {
+    timerOk = setTimeout(() => { s.replaceChildren(); s.className = ""; }, (atencao ? 10000 : 6000) * (modo === "longo" ? 2 : 1));
+  }
 }
 function avisoAndamento(txt) {          // aviso curto de andamento (ex.: consultando status)
   limparAvisos();
@@ -102,15 +93,27 @@ function render() {
   const situacao = x => x.estoque <= 0 ? '<span class="tag t-zero">Sem estoque</span>'
           : baixo(x) ? '<span class="tag t-baixo">Estoque baixo</span>' : '<span class="tag t-ok">Normal</span>';
   const q = $("busca").value.trim().toLowerCase();
-  const lista = p.filter(x => !q || `${x.nome} ${x.categoria?.nome ?? ""}`.toLowerCase().includes(q));
+  const prio = x => x.estoque <= 0 ? 0 : baixo(x) ? 1 : 2;      // sem estoque, depois baixo, depois normal
+  const lista = p.filter(x => !q || `${x.nome} ${x.categoria?.nome ?? ""}`.toLowerCase().includes(q))
+          .sort((a, b) => prio(a) - prio(b));                   // sort estável: mantém a ordem por nome dentro de cada grupo
   $("tp").innerHTML = lista.map(x => `<tr${novo("tp", x) ? ' class="novo"' : ""}>
     <td>${esc(x.id)}</td><td>${esc(x.nome)}</td><td>${esc(x.categoria?.nome ?? "-")}</td>
-    <td class="num">${brl(x.preco)}</td><td>${esc(x.estoque)} ${situacao(x)}</td><td>${esc(x.estoqueMinimo)}</td>
+    <td class="num">${brl(x.preco)}</td><td>${esc(x.estoque)} ${situacao(x)}</td><td>${esc(x.estoqueMinimo)}</td></tr>`).join("")
+          || `<tr><td colspan="6">${q ? "Nenhum produto encontrado para essa busca." : "Nenhum produto cadastrado. Use a aba Cadastros."}</td></tr>`;
+
+  $("tpc").innerHTML = p.map(x => `<tr${novo("tpc", x) ? ' class="novo"' : ""}>
+    <td>${esc(x.id)}</td><td>${esc(x.nome)}</td><td>${esc(x.categoria?.nome ?? "-")}</td>
+    <td class="num">${brl(x.preco)}</td><td>${esc(x.estoqueMinimo)}</td>
     <td class="acoes-linha"><button type="button" class="sec" data-editar="${esc(x.id)}" aria-label="Editar produto ${esc(x.nome)}">Editar</button><button data-remover="produto" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}" aria-label="Remover produto ${esc(x.nome)}">Remover</button></td></tr>`).join("")
-          || `<tr><td colspan="7">${q ? "Nenhum produto encontrado para essa busca." : "Nenhum produto cadastrado. Use a aba Cadastros."}</td></tr>`;
+          || '<tr><td colspan="6">Nenhum produto cadastrado. Use o formulário “Novo produto”.</td></tr>';
+
+  const repor = p.filter(baixo).sort((a, b) => prio(a) - prio(b));
+  $("ini-repor").innerHTML = repor.length
+          ? `<ul class="repor">${repor.map(x => `<li><div><b>${esc(x.nome)}</b><span>Estoque ${esc(x.estoque)} · mínimo ${esc(x.estoqueMinimo)}</span></div>${situacao(x)}<button type="button" class="sec" data-repor="${esc(x.id)}" aria-label="Registrar entrada de ${esc(x.nome)}">Registrar entrada</button></li>`).join("")}</ul>`
+          : `<p class="vazio">${p.length ? "Tudo certo: nenhum produto precisa de reposição." : "Nenhum produto cadastrado ainda."}</p>`;
 
   $("tc").innerHTML = c.map(x => `<tr${novo("tc", x) ? ' class="novo"' : ""}><td>${esc(x.id)}</td><td>${esc(x.nome)}</td>
-    <td><button data-remover="categoria" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}" aria-label="Remover categoria ${esc(x.nome)}">Remover</button></td></tr>`).join("")
+    <td class="acoes-linha"><button type="button" class="sec" data-editar-cat="${esc(x.id)}" aria-label="Editar categoria ${esc(x.nome)}">Editar</button><button data-remover="categoria" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}" aria-label="Remover categoria ${esc(x.nome)}">Remover</button></td></tr>`).join("")
           || '<tr><td colspan="3">Nenhuma categoria cadastrada. Use o formulário “Nova categoria”.</td></tr>';
 
   /* Histórico geral (vem de /api/historico): cadastros, movimentações e remoções.
@@ -147,9 +150,12 @@ async function carregar() {
 
 async function iniciar() {
   if (await carregar()) { limparAvisos(); return; }
-  for (const [id, n] of [["tp", 7], ["tc", 3], ["tm", 4]]) $(id).innerHTML = `<tr><td colspan="${n}">Dados indisponíveis.</td></tr>`;
+  for (const [id, n] of [["tp", 6], ["tpc", 6], ["tc", 3], ["tm", 4]]) $(id).innerHTML = `<tr><td colspan="${n}">Dados indisponíveis.</td></tr>`;
   avisoFalha("Não foi possível carregar os dados. Verifique se o navegador permite salvar dados do site (localStorage).", {rotulo: "Tentar novamente", fn: iniciar});
 }
+
+/* Dicas dos campos (data-dica) ficam visíveis desde o início. */
+document.querySelectorAll(".ajuda[data-dica]").forEach(h => { h.textContent = h.dataset.dica; });
 
 /* ================= Validação de campos =================
    Regras: não acusa erro enquanto a pessoa ainda digita; verifica ao sair do campo (e ao enviar);
@@ -289,7 +295,7 @@ form("prod", {
 form("mov", {
   tabela: "tp", foco: "prods", oQue: "a movimentação", orientacao: "Revise os dados e tente novamente.", manter: ["tipo"],
   rotulo: rotuloMov, andamento: andamentoMov,
-  enviar: d => api(`/api/movimentacoes/${d.tipo}`, "POST", {produtoId: +d.produtoId, quantidade: +d.quantidade}),
+  enviar: d => api(`/api/movimentacoes/${d.tipo}`, "POST", {produtoId: +d.produtoId, quantidade: +d.quantidade, usuario: Auth.atual()?.nome}),
   sucesso: d => {
     const p = dados.p.find(x => x.id === +d.produtoId), q = +d.quantidade;
     let txt = `${d.tipo === "entrada" ? "Entrada" : "Saída"} de ${q} ${q === 1 ? "unidade" : "unidades"} registrada${p ? ` em "${p.nome}"` : ""}.`;
@@ -319,7 +325,7 @@ $("dlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.cu
 
 const TIPOS = {
   produto: {
-    rota: "produtos", artigo: "o produto", feito: n => `Produto "${n}" removido. Ele continua no Histórico, marcado como REMOVIDO.`, titulo: "h-tp",
+    rota: "produtos", artigo: "o produto", feito: n => `Produto "${n}" removido. Ele continua no Histórico, marcado como REMOVIDO.`, titulo: "h-tpc",
     aviso: "O produto sai das listas e não aceita novas movimentações, mas as movimentações já feitas continuam no Histórico, marcadas como REMOVIDO."
   },
   categoria: {
@@ -370,9 +376,9 @@ const EVENTOS = {
   PRODUTO_REMOVIDO:     {rotulo: "Produto removido",     classe: "t-zero", grupo: "rem"},
   CATEGORIA_REMOVIDA:   {rotulo: "Categoria removida",   classe: "t-zero", grupo: "rem"}
 };
-const detalheDe = x => x.quantidade != null
+const detalheDe = x => (x.quantidade != null
         ? `${x.tipo === "ENTRADA" ? "+" : "−"}${x.quantidade} ${x.quantidade === 1 ? "unidade" : "unidades"}${x.detalhe ? " · " + x.detalhe : ""}`
-        : (x.detalhe ?? "");
+        : (x.detalhe ?? "")) + (x.usuario ? ` · por ${x.usuario}` : "");
 let historicoAtual = [];
 const abas = [...document.querySelectorAll('[role="tab"]')], nomes = abas.map(t => t.dataset.aba);
 function irPara(nome) {
@@ -390,14 +396,14 @@ abas.forEach((t, i) => {
     const prox = abas[(i + d + abas.length) % abas.length]; prox.focus(); irPara(prox.dataset.aba);
   });
 });
-irPara(nomes.includes(location.hash.slice(1)) ? location.hash.slice(1) : "estoque");
+irPara(nomes.includes(location.hash.slice(1)) ? location.hash.slice(1) : Config.get().aba);
 
 ["busca", "h-tipo", "h-busca"].forEach(id => $(id).addEventListener("input", render));
 
 $("h-csv").addEventListener("click", () => {
-  const linhas = [["Data", "Evento", "Item", "Situação do item", "Quantidade", "Detalhes"], ...historicoAtual.map(x =>
+  const linhas = [["Data", "Evento", "Item", "Situação do item", "Quantidade", "Detalhes", "Usuário"], ...historicoAtual.map(x =>
           [new Date(x.data).toLocaleString("pt-BR"), EVENTOS[x.tipo]?.rotulo ?? x.tipo, x.nome,
-           x.removido ? "REMOVIDO" : "Ativo", x.quantidade ?? "", x.detalhe ?? ""])];
+           x.removido ? "REMOVIDO" : "Ativo", x.quantidade ?? "", x.detalhe ?? "", x.usuario ?? ""])];
   const csv = "\ufeff" + linhas.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
@@ -461,5 +467,176 @@ $("edForm").addEventListener("submit", async e => {
     erroEd(err.tipo === "desconhecido" ? "Não foi possível confirmar a alteração. Feche e confira a tabela antes de tentar de novo." : err.message);
   } finally { b.removeAttribute("aria-disabled"); b.textContent = "Salvar alterações"; }
 });
+
+
+/* ================= Atalhos do Início ================= */
+document.addEventListener("click", e => {
+  const ir = e.target.closest("[data-ir]");
+  if (ir) { if ($("lateral").open) $("lateral").close(); irPara(ir.dataset.ir); scrollTo(0, 0); return; }
+  const r = e.target.closest("[data-repor]");
+  if (r) {                                   // leva direto ao formulário de entrada, com o produto escolhido
+    irPara("estoque");
+    $("mov-tipo").value = "entrada"; $("prods").value = r.dataset.repor;
+    atualizarMov(); $("mov-qtd").focus();
+  }
+});
+
+/* ================= Edição de categoria ================= */
+let editandoCat = null;
+const erroEdCat = msg => { $("edcat-erro").textContent = msg; $("edcat-erro").className = msg ? "ajuda erro" : "ajuda"; };
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-editar-cat]"); if (!b) return;
+  const x = dados.c.find(y => String(y.id) === b.dataset.editarCat); if (!x) return;
+  editandoCat = x.id; $("edcat-nome").value = x.nome; erroEdCat(""); $("dlgEdCat").showModal();
+});
+$("edcat-cancelar").addEventListener("click", () => $("dlgEdCat").close());
+$("dlgEdCat").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$("edCatForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nome = $("edcat-nome").value.trim();
+  if (!nome) return erroEdCat("Informe o nome da categoria.");
+  const b = $("edcat-salvar"); if (b.getAttribute("aria-disabled") === "true") return;
+  erroEdCat(""); b.setAttribute("aria-disabled", "true"); b.textContent = "Salvando…";
+  try {
+    await api(`/api/categorias/${editandoCat}`, "PUT", {nome});
+    $("dlgEdCat").close();
+    destaque = {tabela: "tc", id: editandoCat};
+    if (await carregar()) avisoOk(`Categoria "${nome}" atualizada.`);
+    else avisoFalha("Categoria atualizada, mas não foi possível recarregar as tabelas.", {rotulo: "Atualizar", fn: consultarStatus});
+  } catch (err) {
+    erroEdCat(err.tipo === "desconhecido" ? "Não foi possível confirmar a alteração. Feche e confira a tabela antes de tentar de novo." : err.message);
+  } finally { b.removeAttribute("aria-disabled"); b.textContent = "Salvar alterações"; }
+});
+
+/* ================= Acesso: entrar / cadastrar usuário ================= */
+const iniciais = nome => nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join("") || "?";
+function pintarUsuario() {                  // atualiza nome e avatar em todos os lugares
+  const p = Auth.perfil(); if (!p) return;
+  $("usuario-nome").textContent = p.nome.split(" ")[0];
+  $("menu-avatar").textContent = $("lat-avatar").textContent = iniciais(p.nome);
+  $("lat-nome").textContent = p.nome; $("lat-user").textContent = "@" + p.usuario;
+  $("ini-ola").textContent = `Olá, ${p.nome.split(" ")[0]}!`;
+}
+let acessoAplicar = () => {};
+(function () {
+  const bloqueaveis = [document.querySelector("header"), document.querySelector("main")];
+  let cadastrando = false;
+  const erro = msg => { $("auth-erro").textContent = msg; $("auth-erro").className = msg ? "ajuda erro" : "ajuda"; };
+
+  function modo(cad) {
+    cadastrando = cad; erro("");
+    $("auth-titulo").textContent = cad ? "Cadastrar usuário" : "Entrar no Atacamix";
+    $("auth-sub").textContent = cad ? "Crie seu acesso. Nas próximas vezes, basta entrar com ele." : "Use seu usuário e senha para acessar o estoque.";
+    $("auth-nome-box").hidden = !cad;
+    $("auth-btn").textContent = cad ? "Criar conta" : "Entrar";
+    $("auth-pergunta").textContent = cad ? "Já tem conta?" : "Ainda não tem conta?";
+    $("auth-troca").textContent = cad ? "Entrar" : "Cadastrar usuário";
+    $("auth-senha").autocomplete = cad ? "new-password" : "current-password";
+    $(cad ? "auth-nome" : "auth-usuario").focus();
+  }
+  function aplicar() {
+    const logado = !!Auth.atual();
+    $("auth").hidden = logado;
+    bloqueaveis.forEach(el => el.inert = !logado);
+    if (logado) pintarUsuario();
+    else { $("auth-senha").value = ""; modo(Auth.vazio()); }
+  }
+  acessoAplicar = aplicar;
+  $("auth-troca").addEventListener("click", () => modo(!cadastrando));
+  $("auth-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const b = $("auth-btn"); if (b.getAttribute("aria-disabled") === "true") return;
+    b.setAttribute("aria-disabled", "true");
+    try {
+      const usuario = $("auth-usuario").value, senha = $("auth-senha").value;
+      if (cadastrando) await Auth.cadastrar($("auth-nome").value, usuario, senha);
+      else await Auth.entrar(usuario, senha);
+      $("auth-form").reset(); aplicar();
+      avisoOk(cadastrando ? "Conta criada. Bem-vindo!" : "Você entrou no sistema.");
+    } catch (err) { erro(err.message); }
+    finally { b.removeAttribute("aria-disabled"); }
+  });
+  aplicar();
+})();
+
+/* ================= Logo do cabeçalho = botão para o Início ================= */
+$("logo-inicio").addEventListener("click", () => { irPara("inicio"); scrollTo(0, 0); $("ini-ola").focus(); });
+
+/* ================= Menu lateral: perfil, configurações, ajuda e sair ================= */
+(function () {
+  const dlg = $("lateral"), vistas = ["menu", "perfil", "config", "ajuda"];
+  const msg = (el, txt, ok) => { el.textContent = txt; el.className = el.className.replace(/\b(erro|certo)\b/g, "").trim() + (txt ? (ok ? " certo" : " erro") : ""); };
+
+  function ver(v) {
+    vistas.forEach(x => $("lat-v-" + x).hidden = x !== v);
+    if (v === "perfil") carregarPerfil();
+    if (v === "config") carregarConfig();
+    $("lat-corpo").scrollTop = 0;
+    $("lat-v-" + v).querySelector("[data-foco]").focus();
+  }
+  function abrir() { pintarUsuario(); dlg.showModal(); ver("menu"); }
+  $("abrir-menu").addEventListener("click", abrir);
+  $("lat-fechar").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener("click", e => { const b = e.target.closest("[data-lat-ir]"); if (b) ver(b.dataset.latIr); });
+  dlg.addEventListener("close", () => $("abrir-menu").focus());
+
+  /* Sair da sessão */
+  $("sair").addEventListener("click", () => { dlg.close(); Auth.sair(); acessoAplicar(); });
+
+  /* Perfil */
+  function carregarPerfil() {
+    const p = Auth.perfil(); if (!p) return;
+    $("pf-usuario").value = "@" + p.usuario; $("pf-nome").value = p.nome; $("pf-email").value = p.email;
+    $("pf-tel").value = p.telefone; $("pf-cargo").value = p.cargo;
+    ["sn-atual", "sn-nova", "sn-conf"].forEach(id => $(id).value = "");
+    msg($("pf-msg"), ""); msg($("sn-msg"), "");
+  }
+  $("pf-form").addEventListener("submit", e => {
+    e.preventDefault();
+    try {
+      Auth.atualizarPerfil({nome: $("pf-nome").value, email: $("pf-email").value, telefone: $("pf-tel").value, cargo: $("pf-cargo").value});
+      pintarUsuario(); msg($("pf-msg"), "✓ Dados salvos.", true);
+    } catch (err) { msg($("pf-msg"), err.message, false); }
+  });
+  $("sn-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      await Auth.alterarSenha($("sn-atual").value, $("sn-nova").value, $("sn-conf").value);
+      ["sn-atual", "sn-nova", "sn-conf"].forEach(id => $(id).value = "");
+      msg($("sn-msg"), "✓ Senha alterada. Use a nova senha no próximo acesso.", true);
+    } catch (err) { msg($("sn-msg"), err.message, false); }
+  });
+
+  /* Configurações */
+  function carregarConfig() {
+    const c = Config.get();
+    for (const k of ["tema", "fonte", "densidade"]) dlg.querySelector(`input[name="cfg-${k}"][value="${c[k]}"]`).checked = true;
+    for (const k of ["contraste", "leitura"]) $("cfg-" + k).checked = c[k];
+    const sis = Config.sistemaReduzMovimento();
+    $("cfg-movimento").checked = c.movimento || sis; $("cfg-movimento").disabled = sis;
+    $("cfg-mov-info").textContent = sis ? "Já ativado pelas configurações do seu aparelho." : "Desliga transições e indicadores animados.";
+    $("cfg-avisos").value = c.avisos; $("cfg-aba").value = c.aba;
+    msg($("cfg-msg"), "");
+  }
+  $("lat-v-config").addEventListener("change", e => {
+    const t = e.target, k = t.dataset.chave; if (!k) return;
+    Config.set({[k]: t.type === "checkbox" ? t.checked : t.value});
+    msg($("cfg-msg"), "✓ Configuração aplicada.", true);
+  });
+  $("cfg-reset").addEventListener("click", () => { Config.reset(); carregarConfig(); msg($("cfg-msg"), "✓ Configurações restauradas.", true); });
+
+  /* Ajuda: busca (ignora acentos e maiúsculas) */
+  const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  $("ajuda-busca").addEventListener("input", () => {
+    const q = norm($("ajuda-busca").value.trim()); let n = 0;
+    document.querySelectorAll("#ajuda-lista details").forEach(d => {
+      const ok = !q || norm(d.textContent).includes(q);
+      d.hidden = !ok; if (ok) n++; d.open = !!q && ok;
+    });
+    document.querySelectorAll(".grupo-ajuda").forEach(g => g.hidden = !!q);
+    $("ajuda-vazio").hidden = n > 0;
+  });
+})();
 
 iniciar();

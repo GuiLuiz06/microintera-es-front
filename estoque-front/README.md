@@ -6,9 +6,11 @@ as regras de negócio rodam em JavaScript e os dados ficam salvos no navegador (
 ## Estrutura
 
 ```
-index.html        página (abas Estoque, Cadastros e Histórico)
+index.html        página (abas Início, Estoque, Cadastros e Histórico + tela de acesso)
 css/style.css     estilos
 js/api.js         "back-end" no navegador: regras de negócio + armazenamento
+js/auth.js        cadastro, login, perfil e senha dos usuários (no navegador)
+js/config.js      configurações de acessibilidade e visual (tema, texto, contraste...)
 js/app.js         interface (formulários, tabelas, validações, modais)
 assets/           logo
 ```
@@ -33,6 +35,24 @@ npm i -g vercel
 cd estoque-front
 vercel --prod
 ```
+
+## Melhorias desta versão (feedback dos testadores)
+
+- **Início:** tela inicial com indicadores, lista de produtos que precisam de reposição (com atalho para registrar entrada) e passos para o primeiro acesso.
+- **Estoque só para consulta e movimentação:** produtos sem estoque e com estoque baixo aparecem primeiro.
+- **Editar e remover em Cadastros:** categorias e produtos têm botões Editar e Remover lado a lado (`PUT /api/categorias/:id` novo em `js/api.js`).
+- **Cadastro de usuário:** tela de entrar/criar conta; o nome do usuário aparece no Histórico e no CSV das movimentações.
+- **Formulários mais claros:** campos obrigatórios com `*`, dicas sempre visíveis e orientação sobre criar a categoria antes do produto.
+- **Visual:** cabeçalho com sombra, cartões arredondados, destaque de boas-vindas.
+
+## Menu lateral (botão do usuário, no canto superior direito)
+
+- **Perfil:** altera nome, e-mail, telefone e cargo, e troca a senha. O nome de usuário não muda.
+- **Configurações:** tema (automático, claro, noturno), tamanho do texto, espaçamento das tabelas, alto contraste,
+  fonte de fácil leitura, reduzir animações, tempo dos avisos e tela inicial. Valem na hora e ficam salvas no navegador.
+- **Ajuda:** perguntas e respostas com busca.
+- **Sair da sessão:** saiu do cabeçalho e foi para este menu.
+- A logo do cabeçalho agora é um botão que leva ao Início; na tela de acesso ela fica centralizada no card.
 
 ## Regras mantidas do projeto Java
 
